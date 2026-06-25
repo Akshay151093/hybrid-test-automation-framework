@@ -312,7 +312,8 @@ Reports include:
 
 ## 📬 Contact
 
-**Akshay** — [GitHub](https://github.com/Akshay151093) · [LinkedIn](https://linkedin.com/in/your-profile)· akshaythorat.qa@gmail.com
+**Akshay Thorat** — [GitHub](https://github.com/Akshay151093) · [LinkedIn](https://linkedin.com/in/akshaythoratqa)  
+**Email:** akshaythorat.qa@gmail.com
 
 ---
 
