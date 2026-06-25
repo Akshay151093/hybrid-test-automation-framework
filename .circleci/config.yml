@@ -1,5 +1,5 @@
 # ============================================================
-# Salesforce BDD Automation Framework — CircleCI Pipeline
+# Hybrid Test Automation Framework — CircleCI Pipeline
 # ============================================================
 # Trigger any workflow via Postman or curl using the
 # CircleCI Pipeline API v2 (see README for full instructions).
