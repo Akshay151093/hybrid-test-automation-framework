@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Normal: INFO. Debug Selenium/framework detail: -Dlw.automation.log.level=DEBUG -->
+    <property name="LW_LOG_LEVEL" value="${lw.automation.log.level:-INFO}"/>
+    <property name="LW_LOG_DIR" value="${lw.automation.log.dir:-target/logs}"/>
+
+    <property name="LW_PATTERN" value="%level %logger - %msg%n"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${LW_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="FILE_MAIN" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LW_LOG_DIR}/automation-run.log</file>
+        <append>true</append>
+        <encoder>
+            <pattern>${LW_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LW_LOG_DIR}/automation-run.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>14</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <appender name="FILE_WARN" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LW_LOG_DIR}/automation-warn-error.log</file>
+        <append>true</append>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <encoder>
+            <pattern>${LW_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LW_LOG_DIR}/automation-warn-error.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <!-- Third-party and infrastructure: keep noise down unless LW_LOG_LEVEL=DEBUG -->
+    <logger name="org.apache.hc" level="WARN"/>
+    <logger name="org.apache.http" level="WARN"/>
+    <logger name="org.openqa.selenium" level="WARN"/>
+    <logger name="io.github.bonigarcia" level="WARN"/>
+    <logger name="io.netty" level="WARN"/>
+    <logger name="okhttp3" level="WARN"/>
+    <logger name="org.asynchttpclient" level="WARN"/>
+    <logger name="com.google" level="WARN"/>
+    <logger name="org.apache.poi" level="WARN"/>
+
+    <logger name="framework" level="${LW_LOG_LEVEL}" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE_MAIN"/>
+        <appender-ref ref="FILE_WARN"/>
+    </logger>
+
+    <logger name="tests" level="${LW_LOG_LEVEL}" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE_MAIN"/>
+        <appender-ref ref="FILE_WARN"/>
+    </logger>
+
+    <logger name="utility" level="${LW_LOG_LEVEL}" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE_MAIN"/>
+        <appender-ref ref="FILE_WARN"/>
+    </logger>
+
+    <!-- Default: only warnings/errors from unknown loggers hit the console -->
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

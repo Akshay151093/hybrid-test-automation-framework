@@ -1,0 +1,8 @@
+node_modules
+target/
+rerun/
+.idea
+*.log
+*.txt
+.vscode
+.cursor

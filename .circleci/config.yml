@@ -1,0 +1,234 @@
+# ============================================================
+# Salesforce BDD Automation Framework — CircleCI Pipeline
+# ============================================================
+# Trigger any workflow via Postman or curl using the
+# CircleCI Pipeline API v2 (see README for full instructions).
+# All secrets (url, sessionId) are runtime parameters — never stored here.
+
+version: 2.1
+
+# ============================================================
+#  PIPELINE PARAMETERS
+#  Each boolean triggers one workflow. url + sessionId are
+#  passed at runtime from Postman / API — never hard-coded.
+# ============================================================
+parameters:
+  url:
+    type: string
+    default: "https://your-org.lightning.force.com"
+  sessionId:
+    type: string
+    default: "PLACEHOLDER"
+
+  # ── Suite triggers ───────────────────────────────────────
+  Regression:
+    type: boolean
+    default: false
+  Account:
+    type: boolean
+    default: false
+  Contract:
+    type: boolean
+    default: false
+  Invoice:
+    type: boolean
+    default: false
+  Payment:
+    type: boolean
+    default: false
+  SecurityDeposit:
+    type: boolean
+    default: false
+
+# ============================================================
+#  EXECUTOR
+#  OpenJDK 11 + Chrome on a large resource class.
+#  MAVEN_OPTS cap keeps heap predictable across jobs.
+# ============================================================
+executors:
+  sf-automation:
+    docker:
+      - image: cimg/openjdk:11.0-browsers
+    working_directory: ~/salesforce-bdd-framework
+    environment:
+      MAVEN_OPTS: -Xmx1024m -Xms512m -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m
+      CHROME_BIN: "/usr/bin/google-chrome"
+    resource_class: large
+
+# ============================================================
+#  REUSABLE COMMAND — saves reports without copy-paste
+# ============================================================
+commands:
+  save-reports:
+    description: "Collect Surefire XML + store Cucumber HTML/chart artifacts"
+    steps:
+      - run:
+          name: Collect JUnit XML
+          command: |
+            mkdir -p reports/junit/
+            find . -type f -regex ".*/target/surefire-reports/.*xml" -exec cp {} reports/junit/ \;
+          when: always
+      - store_test_results:
+          path: reports
+      - store_artifacts:
+          path: target/cucumber-html-report
+          destination: reports/cucumber-html-report
+      - store_artifacts:
+          path: target/cucumber-chart-report
+          destination: reports/cucumber-chart-report
+
+# ============================================================
+#  JOBS
+# ============================================================
+jobs:
+
+  Account:
+    executor: sf-automation
+    steps:
+      - checkout
+      - run:
+          name: Download Dependencies
+          command: mvn dependency:go-offline
+      - run:
+          name: Run Account Tests
+          environment:
+            GOOGLE_DRIVE_TEST_DATA_FILES: Demo_Data
+          command: |
+            mvn -Durl=<< pipeline.parameters.url >> \
+                -DsessionId=<< pipeline.parameters.sessionId >> \
+                test -Dcucumber.features="src/test/java/tests/features/Account_Management.feature"
+      - persist_to_workspace:
+          root: .
+          paths: [.]
+      - save-reports
+
+  Contract:
+    executor: sf-automation
+    steps:
+      - checkout
+      - run:
+          name: Download Dependencies
+          command: mvn dependency:go-offline
+      - attach_workspace:
+          at: .
+      - run:
+          name: Run Contract Tests
+          environment:
+            GOOGLE_DRIVE_TEST_DATA_FILES: Demo_Data
+          command: |
+            mvn -Durl=<< pipeline.parameters.url >> \
+                -DsessionId=<< pipeline.parameters.sessionId >> \
+                test -Dcucumber.features="src/test/java/tests/features/Contract_Lifecycle.feature"
+      - persist_to_workspace:
+          root: .
+          paths: [.]
+      - save-reports
+
+  Invoice:
+    executor: sf-automation
+    steps:
+      - checkout
+      - run:
+          name: Download Dependencies
+          command: mvn dependency:go-offline
+      - attach_workspace:
+          at: .
+      - run:
+          name: Run Invoice Tests
+          environment:
+            GOOGLE_DRIVE_TEST_DATA_FILES: Demo_Data
+          command: |
+            mvn -Durl=<< pipeline.parameters.url >> \
+                -DsessionId=<< pipeline.parameters.sessionId >> \
+                test -Dcucumber.features="src/test/java/tests/features/Invoice_Management.feature"
+      - persist_to_workspace:
+          root: .
+          paths: [.]
+      - save-reports
+
+  Payment:
+    executor: sf-automation
+    steps:
+      - checkout
+      - run:
+          name: Download Dependencies
+          command: mvn dependency:go-offline
+      - attach_workspace:
+          at: .
+      - run:
+          name: Run Payment Tests
+          environment:
+            GOOGLE_DRIVE_TEST_DATA_FILES: Demo_Data
+          command: |
+            mvn -Durl=<< pipeline.parameters.url >> \
+                -DsessionId=<< pipeline.parameters.sessionId >> \
+                test -Dcucumber.features="src/test/java/tests/features/Payment.feature"
+      - save-reports
+
+  SecurityDeposit:
+    executor: sf-automation
+    steps:
+      - checkout
+      - run:
+          name: Download Dependencies
+          command: mvn dependency:go-offline
+      - attach_workspace:
+          at: .
+      - run:
+          name: Run Security Deposit Tests
+          environment:
+            GOOGLE_DRIVE_TEST_DATA_FILES: Demo_Data
+          command: |
+            mvn -Durl=<< pipeline.parameters.url >> \
+                -DsessionId=<< pipeline.parameters.sessionId >> \
+                test -Dcucumber.features="src/test/java/tests/features/Security_Deposit.feature"
+      - save-reports
+
+# ============================================================
+#  WORKFLOWS
+# ============================================================
+workflows:
+  version: 2
+
+  Regression-Workflow:
+    when:
+      equal: [true, << pipeline.parameters.Regression >>]
+    jobs:
+      - Account
+      - Contract:
+          requires: [Account]
+      - Invoice:
+          requires: [Contract]
+      - Payment:
+          requires: [Invoice]
+      - SecurityDeposit
+
+  Account-Workflow:
+    when:
+      equal: [true, << pipeline.parameters.Account >>]
+    jobs:
+      - Account
+
+  Contract-Workflow:
+    when:
+      equal: [true, << pipeline.parameters.Contract >>]
+    jobs:
+      - Contract
+
+  Invoice-Workflow:
+    when:
+      equal: [true, << pipeline.parameters.Invoice >>]
+    jobs:
+      - Invoice
+
+  Payment-Workflow:
+    when:
+      equal: [true, << pipeline.parameters.Payment >>]
+    jobs:
+      - Payment
+
+  SecurityDeposit-Workflow:
+    when:
+      equal: [true, << pipeline.parameters.SecurityDeposit >>]
+    jobs:
+      - SecurityDeposit
